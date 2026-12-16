@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>صياد المحيط – Ocean Hunter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'Cairo', Tahoma, Arial, sans-serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #041d30;
+    color: #fff;
+  }
+
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Overlay & Screens */
+  .screen-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, rgba(4, 34, 58, 0.55), rgba(2, 16, 28, 0.85));
+    backdrop-filter: blur(4px);
+    padding: 16px;
+    transition: opacity 0.25s ease;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Main Menu */
+  .title-box {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  .title-box h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 900;
+    color: #ffd166;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.7), 0 0 25px rgba(255, 209, 102, 0.35);
+    line-height: 1.15;
+  }
+  .title-box p {
+    font-size: clamp(13px, 2vw, 17px);
+    color: #a8dadc;
+    font-weight: 600;
+  }
+
+  .menu-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    max-width: 650px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 12px 24px;
+    font-size: clamp(15px, 2.2vw, 18px);
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(180deg, #1d8cf8, #0f5ec2);
+    box-shadow: 0 5px 0 #093b7a, 0 8px 20px rgba(0,0,0,0.4);
+    transition: transform 0.1s, filter 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #093b7a;
+  }
+  .btn:hover {
+    filter: brightness(1.08);
+  }
+  .btn-play {
+    background: linear-gradient(180deg, #2ec4b6, #159488);
+    box-shadow: 0 5px 0 #0b5951, 0 8px 20px rgba(0,0,0,0.45);
+    font-size: clamp(18px, 2.8vw, 23px);
+    padding: 14px 36px;
+  }
+  .btn-play:active { box-shadow: 0 2px 0 #0b5951; }
+
+  .btn-gold {
+    background: linear-gradient(180deg, #ffb703, #e08e00);
+    box-shadow: 0 5px 0 #945d00;
+    color: #1d1400;
+  }
+  .btn-gold:active { box-shadow: 0 2px 0 #945d00; }
+
+  .btn-danger {
+    background: linear-gradient(180deg, #e63946, #b51724);
+    box-shadow: 0 5px 0 #700b13;
+  }
+
+  /* HUD (In-Game UI) */
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 14px;
+  }
+
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    background: rgba(6, 28, 48, 0.85);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+  }
+
+  .icon-btn {
+    pointer-events: auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(6, 28, 48, 0.85);
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  /* Level Goal Compact Box in Top-Right Corner */
+  #levelGoalBox {
+    position: fixed;
+    top: 48px;
+    right: 14px;
+    background: rgba(4, 21, 36, 0.78);
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 11px;
+    line-height: 1.45;
+    max-width: 245px;
+    pointer-events: none;
+    z-index: 11;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  #levelGoalBox .goal-title {
+    color: #ffd166;
+    font-weight: 800;
+    font-size: 11.5px;
+  }
+  #levelGoalBox .goal-detail {
+    color: #e0fbfc;
+    font-weight: 600;
+  }
+
+  /* Compact Fishing Status & Tension Panel in Top-Left Corner */
+  #fishingPanel {
+    position: fixed;
+    top: 50px;
+    left: 14px;
+    background: rgba(4, 21, 36, 0.78);
+    backdrop-filter: blur(3px);
+    border: 1.5px solid rgba(46, 196, 182, 0.75);
+    border-radius: 12px;
+    padding: 6px 10px;
+    width: min(255px, 44vw);
+    text-align: right;
+    pointer-events: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    z-index: 12;
+  }
+  #fishingStatus {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #ffd166;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .tension-track {
+    position: relative;
+    width: 100%;
+    height: 13px;
+    background: rgba(13, 33, 54, 0.9);
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.28);
+    margin-bottom: 4px;
+  }
+  #sweetSpot {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgba(46, 196, 182, 0.72);
+    border-inline: 2px solid #80ffdb;
+  }
+  #tensionMarker {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    width: 7px;
+    background: #ffd166;
+    border-radius: 3px;
+    box-shadow: 0 0 6px #ffd166;
+    transform: translateX(-50%);
+  }
+  .progress-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(16, 42, 67, 0.9);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  #catchProgressFill {
+    height: 100%;
+    width: 35%;
+    background: linear-gradient(90deg, #2ec4b6, #80ffdb);
+    transition: width 0.08s linear;
+  }
+
+  /* Small Edge Toast Notification */
+  #toast {
+    position: fixed;
+    bottom: 76px;
+    left: 14px;
+    z-index: 50;
+    background: rgba(5, 26, 44, 0.88);
+    border: 1px solid rgba(255, 209, 102, 0.75);
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 11.5px;
+    max-width: 270px;
+    line-height: 1.35;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Bottom Action Controls */
+  .hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  #actionBtn {
+    pointer-events: auto;
+    min-width: 165px;
+    height: 54px;
+    border-radius: 28px;
+    border: 2px solid rgba(255,255,255,0.35);
+    background: linear-gradient(180deg, #ff9f1c, #e07a00);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #8f4d00, 0 8px 20px rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  #actionBtn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #8f4d00;
+  }
+  #actionBtn.reeling {
+    background: linear-gradient(180deg, #2ec4b6, #148a7e);
+    box-shadow: 0 5px 0 #094d46, 0 8px 20px rgba(0,0,0,0.45);
+  }
+  #actionBtn.boss-fight {
+    background: linear-gradient(180deg, #e63946, #9d0208);
+    box-shadow: 0 5px 0 #590d22, 0 8px 20px rgba(230, 57, 70, 0.55);
+  }
+
+  /* Modals */
+  .modal-card {
+    background: #072238;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    width: min(760px, 94vw);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+  }
+  .modal-header {
+    padding: 14px 20px;
+    background: #0b3150;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .modal-header h2 {
+    font-size: 19px;
+    color: #ffd166;
+  }
+  .modal-body {
+    padding: 16px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 12px;
+  }
+  .card-item {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-item h3 {
+    font-size: 15px;
+    color: #fff;
+  }
+  .card-item p {
+    font-size: 12px;
+    color: #b8d8e8;
+    line-height: 1.45;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(46, 196, 182, 0.25);
+    color: #80ffdb;
+    width: fit-content;
+  }
+  .badge-boss {
+    background: rgba(230, 57, 70, 0.35);
+    color: #ffccd5;
+  }
+
+  /* Rotate Device Hint (Portrait only) */
+  #rotateHint {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #041d30;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    gap: 14px;
+  }
+  @media (orientation: portrait) and (max-width: 768px) {
+    #rotateHint { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div id="rotateHint">
+  <div style="font-size:52px;">📱🔄</div>
+  <h2 style="color:#ffd166;">يرجى تدوير الهاتف للوضع الأفقي</h2>
+  <p style="color:#a8dadc;">لعبة صياد المحيط مصممة للعب بالعرض لتجربة أفضل.</p>
+  <button class="btn" onclick="document.getElementById('rotateHint').style.display='none'">متابعة على أي حال</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+<div id="toast"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="pill">🪙 <span id="hudCoins">0</span></div>
+      <div class="pill">🏆 المرحلة <span id="hudStage">1</span></div>
+      <div class="pill">🗺️ <span id="hudZoneName">البحيرة الهادئة</span></div>
+      <div class="pill">🎣 <span id="hudRodName">خشبية</span> | <span id="hudBaitName">🌽 ذرة</span></div>
+    </div>
+    <div class="hud-group">
+      <button class="icon-btn" title="المناطق" onclick="openModal('zonesModal')">🗺️</button>
+      <button class="icon-btn" title="المتجر" onclick="openModal('shopModal')">🛒</button>
+      <button class="icon-btn" title="موسوعة الأسماك والوحوش" onclick="openModal('bookModal')">📖</button>
+      <button class="icon-btn" title="المهام اليومية" onclick="openModal('questsModal')">🎯</button>
+      <button class="icon-btn" id="hudSoundBtn" title="الصوت" onclick="toggleSound()">🔊</button>
+      <button class="icon-btn" title="إيقاف مؤقت" onclick="openModal('pauseModal')">⏸️</button>
+    </div>
+  </div>
+
+  <!-- Stage Objective Box on Top-Right Edge -->
+  <div id="levelGoalBox">
+    <div class="goal-title" id="goalTitle">🎯 هدف المرحلة 1:</div>
+    <div class="goal-detail" id="goalDetail">اصطد 3 أسماك (0 / 3)</div>
+  </div>
+
+  <!-- Compact Fishing Panel on Top-Left Edge -->
+  <div id="fishingPanel" class="hidden">
+    <div id="fishingStatus">انتظر اقتراب السمكة...</div>
+    <div id="minigameBars" class="hidden">
+      <div class="tension-track">
+        <div id="sweetSpot"></div>
+        <div id="tensionMarker" style="left: 50%;"></div>
+      </div>
+      <div class="progress-track">
+        <div id="catchProgressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="hud-group">
+      <button class="btn btn-gold" style="padding:6px 12px; font-size:12px;" onclick="AdMobManager.showRewardedAd()">
+        🎬 +150 🪙
+      </button>
+    </div>
+    <button id="actionBtn" onmousedown="handleActionPress()" ontouchstart="handleActionPress(event)" onmouseup="handleActionRelease()" ontouchend="handleActionRelease(event)">
+      🎣 ارمِ الصنارة
+    </button>
+  </div>
+</div>
+
+<!-- Main Menu -->
+<div id="mainMenu" class="screen-overlay">
+  <div class="title-box">
+    <h1>🎣 صياد المحيط</h1>
+    <p>Ocean Hunter — صيد الأسماك ووحوش الأعماق</p>
+  </div>
+  <div style="margin-bottom:16px;" class="pill">🪙 الرصيد: <span id="menuCoins">0</span> | 🏆 المرحلة: <span id="menuStage">1</span> | 🐟 الصيد: <span id="menuCaught">0</span></div>
+  <div class="menu-grid">
+    <button class="btn btn-play" onclick="startGame()">▶ ابدأ الصيد</button>
+    <button class="btn" onclick="openModal('zonesModal')">🗺️ المناطق (5)</button>
+    <button class="btn btn-gold" onclick="openModal('shopModal')">🛒 المتجر والتطوير</button>
+    <button class="btn" onclick="openModal('bookModal')">📖 الأسماك والوحوش</button>
+    <button class="btn" onclick="openModal('questsModal')">🎯 المهام اليومية</button>
+    <button class="btn" onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
+  </div>
+</div>
+
+<!-- Zones Modal -->
+<div id="zonesModal" class="screen-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>🗺️ مناطق الصيد الخمس</h2>
+      <button class="btn btn-danger" style="padding:6px 14px;font-size:14px;" onclick="closeModals()">إغلاق</button>
+    </div>
+    <div id="zonesList" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- Shop Modal -->
+<div id="shopModal" class="screen-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>🛒 متجر المعدات والطعوم (🪙 <span id="shopCoins">0</span>)</h2>
+      <button class="btn btn-danger" style="padding:6px 14px;font-size:14px;" onclick="closeModals()">إغلاق</button>
+    </div>
+    <div id="shopList" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- Fish Book Modal -->
+<div id="bookModal" class="screen-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>📖 موسوعة الأسماك ووحوش البحر</h2>
+      <button class="btn btn-danger" style="padding:6px 14px;font-size:14px;" onclick="closeModals()">إغلاق</button>
+    </div>
+    <div id="bookList" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- Daily Quests Modal -->
+<div id="questsModal" class="screen-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>🎯 المهام اليومية والتحديات</h2>
+      <button class="btn btn-danger" style="padding:6px 14px;font-size:14px;" onclick="closeModals()">إغلاق</button>
+    </div>
+    <div id="questsList" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- Pause Modal -->
+<div id="pauseModal" class="screen-overlay hidden">
+  <div class="modal-card" style="max-width:400px;">
+    <div class="modal-header">
+      <h2>⏸️ إيقاف مؤقت</h2>
+    </div>
+    <div style="padding:20px; display:flex; flex-direction:column; gap:12px;">
+      <button class="btn btn-play" onclick="closeModals()">▶ متابعة اللعب</button>
+      <button class="btn" onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
+      <button class="btn btn-danger" onclick="returnToMenu()">🏠 القائمة الرئيسية</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="screen-overlay hidden">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-header">
+      <h2>⚙️ الإعدادات</h2>
+      <button class="btn btn-danger" style="padding:6px 14px;font-size:14px;" onclick="closeModals()">إغلاق</button>
+    </div>
+    <div style="padding:20px; display:flex; flex-direction:column; gap:14px;">
+      <button id="soundToggleBtn" class="btn" onclick="toggleSound()">🔊 المؤثرات الصوتية وأمواج البحر: مفعّلة</button>
+      <button class="btn btn-gold" onclick="AdMobManager.showRewardedAd()">🎬 مشاهدة إعلان (+150 عملة)</button>
+      <button class="btn btn-danger" onclick="resetProgress()">🗑️ إعادة ضبط التقدم المحفوظ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. ENHANCED WEB AUDIO ENGINE
+   ========================================================= */
+const SoundFX = {
+  enabled: true,
+  ctx: null,
+  oceanNode: null,
+  oceanGain: null,
+  lastReelTick: 0,
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+    if (this.enabled && this.ctx && !this.oceanNode) {
+      this.startOceanAmbience();
+    }
+  },
+
+  startOceanAmbience() {
+    if (!this.ctx || this.oceanNode) return;
+    const bufferSize = this.ctx.sampleRate * 4;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + (0.02 * white)) / 1.02;
+      lastOut = data[i];
+      data[i] *= 2.5;
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 340;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = this.enabled ? 0.035 : 0.0;
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start();
+
+    this.oceanNode = noise;
+    this.oceanGain = gain;
+  },
+
+  setMuteState(isEnabled) {
+    this.enabled = isEnabled;
+    if (this.oceanGain && this.ctx) {
+      this.oceanGain.gain.setValueAtTime(isEnabled ? 0.035 : 0.0, this.ctx.currentTime);
+    }
+  },
+
+  playTone(freq, type, duration, vol = 0.16, slideTo = null) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+    }
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  },
+
+  castLine() {
+    this.playTone(460, 'sine', 0.18, 0.14, 180);
+    setTimeout(() => this.splash(), 160);
+  },
+
+  splash() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const bufferSize = this.ctx.sampleRate * 0.35;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.1));
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 750;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.25;
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start();
+    this.playTone(150, 'triangle', 0.25, 0.18, 55);
+  },
+
+  bite(isMonster = false) {
+    if (isMonster) {
+      this.playTone(110, 'sawtooth', 0.45, 0.26, 52);
+      setTimeout(() => this.playTone(145, 'square', 0.35, 0.22, 68), 140);
+    } else {
+      this.playTone(580, 'sine', 0.12, 0.22, 880);
+      setTimeout(() => this.playTone(740, 'sine', 0.14, 0.22, 980), 90);
+    }
+  },
+
+  reelTick() {
+    const now = performance.now();
+    if (now - this.lastReelTick < 75) return;
+    this.lastReelTick = now;
+    this.playTone(520 + Math.random() * 140, 'triangle', 0.04, 0.07, 320);
+  },
+
+  catchSuccess(isMonster = false) {
+    if (isMonster) {
+      [440, 554, 659, 880].forEach((f, idx) => {
+        setTimeout(() => this.playTone(f, 'triangle', 0.28, 0.24), idx * 100);
+      });
+    } else {
+      this.playTone(523, 'sine', 0.14, 0.2);
+      setTimeout(() => this.playTone(659, 'sine', 0.14, 0.2), 100);
+      setTimeout(() => this.playTone(784, 'sine', 0.26, 0.24), 200);
+    }
+  },
+
+  stageComplete() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      setTimeout(() => this.playTone(freq, 'triangle', 0.3, 0.25), i * 115);
+    });
+  },
+
+  fail() {
+    this.playTone(260, 'sawtooth', 0.35, 0.18, 95);
+  }
+};
+
+/* =========================================================
+   2. PRODUCTION ADMOB INTEGRATION (Capacitor Native + Web Fallback)
+   ========================================================= */
+const AdMobManager = {
+  config: {
+    isTestMode: false, // Set to false with your real production IDs!
+    enabled: true,
+    androidAppId: 'ca-app-pub-9072784220275759~2953645869',
+    rewardedAdUnitId: 'ca-app-pub-9072784220275759/1110081154',
+    interstitialAdUnitId: 'ca-app-pub-9072784220275759/2282407074'
+  },
+  initialized: false,
+  catchesSinceLastInterstitial: 0,
+
+  getPlugin() {
+    return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob)
+      ? window.Capacitor.Plugins.AdMob
+      : null;
+  },
+
+  async init() {
+    if (this.initialized || !this.config.enabled) return;
+    const admob = this.getPlugin();
+    if (!admob) return;
+    try {
+      await admob.initialize({
+        requestTrackingAuthorization: true,
+        initializeForTesting: this.config.isTestMode
+      });
+      this.initialized = true;
+      this.preloadAds();
+    } catch (e) {
+      console.warn('AdMob init error:', e);
+    }
+  },
+
+  async preloadAds() {
+    const admob = this.getPlugin();
+    if (!admob) return;
+    try {
+      await admob.prepareRewardVideoAd({
+        adId: this.config.rewardedAdUnitId,
+        isTesting: this.config.isTestMode
+      });
+      await admob.prepareInterstitial({
+        adId: this.config.interstitialAdUnitId,
+        isTesting: this.config.isTestMode
+      });
+    } catch (e) {
+      console.warn('AdMob preload error:', e);
+    }
+  },
+
+  grantCoinReward() {
+    state.coins += 150;
+    saveState();
+    updateAllUI();
+    SoundFX.catchSuccess();
+    showToast('🎉 تمت إضافة +150 عملة!');
+  },
+
+  async showRewardedAd() {
+    if (!this.config.enabled) return;
+    const admob = this.getPlugin();
+
+    if (admob) {
+      showToast('🎬 جاري تحميل الإعلان...');
+      try {
+        await admob.prepareRewardVideoAd({
+          adId: this.config.rewardedAdUnitId,
+          isTesting: this.config.isTestMode
+        });
+        const rewardItem = await admob.showRewardVideoAd();
+        if (rewardItem) {
+          this.grantCoinReward();
+        }
+        // Preload next ad
+        admob.prepareRewardVideoAd({
+          adId: this.config.rewardedAdUnitId,
+          isTesting: this.config.isTestMode
+        }).catch(() => {});
+      } catch (err) {
+        showToast('⚠️ الإعلان غير متوفر حالياً، حاول بعد قليل.');
+      }
+    } else {
+      // Browser preview fallback when testing outside Android APK
+      showToast('🎬 معاينة إعلان المكافأة (المتصفح)...');
+      setTimeout(() => {
+        this.grantCoinReward();
+      }, 900);
+    }
+  },
+
+  async onFishCaught() {
+    this.catchesSinceLastInterstitial++;
+    if (this.catchesSinceLastInterstitial >= 6) {
+      this.catchesSinceLastInterstitial = 0;
+      const admob = this.getPlugin();
+      if (admob && this.config.enabled) {
+        try {
+          await admob.showInterstitial();
+          admob.prepareInterstitial({
+            adId: this.config.interstitialAdUnitId,
+            isTesting: this.config.isTestMode
+          }).catch(() => {});
+        } catch (err) {
+          console.warn('Interstitial skipped:', err);
+        }
+      }
+    }
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  AdMobManager.init();
+});
+
+/* =========================================================
+   3. GAME DATA: ZONES, RODS, BAITS, FISH & SEA MONSTERS
+   ========================================================= */
+const ZONES = [
+  { id: 0, name: 'البحيرة الهادئة', reqStage: 1, waterColor: '#136f8a', deepColor: '#073b4c', desc: 'مياه عذبة هادئة، موطن السلحفاة البحرية.' },
+  { id: 1, name: 'النهر الجاري', reqStage: 3, waterColor: '#1b8a7a', deepColor: '#0b4f46', desc: 'تيارات نهرية سريعة وأسماك كبيرة.' },
+  { id: 2, name: 'الشاطئ الذهبي', reqStage: 5, waterColor: '#0096c7', deepColor: '#023e8a', desc: 'مياه مرجانية يسكنها الأخطبوط العملاق!' },
+  { id: 3, name: 'البحر العميق', reqStage: 7, waterColor: '#00509d', deepColor: '#00296b', desc: 'أعماق مظلمة يجوبها القرش الأبيض المفترس!' },
+  { id: 4, name: 'المحيط المفتوح', reqStage: 9, waterColor: '#03045e', deepColor: '#010224', desc: 'أخطر منطقة: موطن حوت العنبر الأسطوري!' }
+];
+
+const ROD_TIERS = [
+  { level: 1, name: 'خشبية', fullName: 'قصبة خشبية تقليدية', color: '#8d5524', guideColor: '#d4a373', reelColor: '#adb5bd', length: 92, thickness: 4.5, sweetBonus: 0, pullPower: 1.0 },
+  { level: 2, name: 'كربون', fullName: 'قصبة ألياف الكربون', color: '#2b2d42', guideColor: '#4cc9f0', reelColor: '#ffd166', length: 104, thickness: 4.0, sweetBonus: 6, pullPower: 1.22 },
+  { level: 3, name: 'جرافيت', fullName: 'قصبة الجرافيت الاحترافية', color: '#1d3557', guideColor: '#e63946', reelColor: '#2ec4b6', length: 114, thickness: 3.8, sweetBonus: 12, pullPower: 1.45 },
+  { level: 4, name: 'تيتانيوم', fullName: 'قصبة التيتانيوم البحرية', color: '#3a0ca3', guideColor: '#ffbe0b', reelColor: '#ff9f1c', length: 122, thickness: 3.6, sweetBonus: 18, pullPower: 1.7 },
+  { level: 5, name: 'ذهبية', fullName: 'قصبة صياد المحيط الذهبية', color: '#ffb703', guideColor: '#ffffff', reelColor: '#e63946', length: 130, thickness: 3.5, sweetBonus: 24, pullPower: 2.0 }
+];
+
+const BAIT_TIERS = [
+  { level: 1, type: 'corn', shortName: '🌽 ذرة', name: '🌽 حبة ذرة صفراء', waitMin: 4.2, waitMax: 5.8, sizeBonus: 0.0, rareBoost: 0.0, desc: 'طُعم أساسي للأسماك الصغيرة.' },
+  { level: 2, type: 'worm', shortName: '🪱 دودة', name: '🪱 دودة أرض حمراء', waitMin: 3.6, waitMax: 5.0, sizeBonus: 0.25, rareBoost: 0.2, desc: 'يجذب الأسماك المتوسطة وأكبر حجماً.' },
+  { level: 3, type: 'half_fish', shortName: '🥩 نصف سمكة', name: '🥩 نصف سمكة طازجة', waitMin: 3.0, waitMax: 4.3, sizeBonus: 0.5, rareBoost: 0.45, desc: 'رائحة قوية تجذب الوحوش والأسماك الكبيرة!' },
+  { level: 4, type: 'whole_fish', shortName: '🐟 سمكة كاملة', name: '🐟 سمكة كاملة حيّة', waitMin: 2.5, waitMax: 3.6, sizeBonus: 0.75, rareBoost: 0.7, desc: 'طُعم احترافي لصيد القرش والأخطبوط!' },
+  { level: 5, type: 'squid_lure', shortName: '🦑 حبار مضيء', name: '🦑 حبار مضيء أسطوري', waitMin: 2.0, waitMax: 2.8, sizeBonus: 1.0, rareBoost: 0.9, desc: 'أقوى طُعم لصيد الحيتان والوحوش العملاقة.' }
+];
+
+const BOAT_TIERS = [
+  { level: 1, name: 'قارب خشبي بسيط', hullColor: '#8d5524', trimColor: '#deb887', cabin: false },
+  { level: 2, name: 'قارب صيد نهري', hullColor: '#2a9d8f', trimColor: '#e9c46a', cabin: false },
+  { level: 3, name: 'زورق ساحلي سريع', hullColor: '#e63946', trimColor: '#f1faee', cabin: true },
+  { level: 4, name: 'يخت صيد الأعماق', hullColor: '#1d3557', trimColor: '#ffd166', cabin: true },
+  { level: 5, name: 'سفينة صياد المحيط', hullColor: '#111827', trimColor: '#ffb703', cabin: true }
+];
+
+const FISH_SPECIES = [
+  { id: 'f1', name: 'سمك البلطي', zone: 0, minW: 0.6, maxW: 2.5, value: 30, diff: 1.0, topColor: '#4f772d', bellyColor: '#d8e2dc', finColor: '#90a955', stripeColor: 'rgba(30,50,20,0.35)', shape: 'standard', size: 1.05, isMonster: false, rarity: 'شائع' },
+  { id: 'f2', name: 'الشبوط الذهبي', zone: 0, minW: 2.0, maxW: 5.5, value: 55, diff: 1.25, topColor: '#e07a00', bellyColor: '#ffe8a3', finColor: '#ff9f1c', stripeColor: 'rgba(160,70,0,0.28)', shape: 'plump', size: 1.28, isMonster: false, rarity: 'غير شائع' },
+  { id: 'm_turtle', name: '🐢 السلحفاة البحرية العملاقة', zone: 0, minW: 12.0, maxW: 28.0, value: 140, diff: 1.75, topColor: '#2d6a4f', bellyColor: '#b7e4c7', finColor: '#40916c', stripeColor: '#1b4332', shape: 'turtle', size: 1.75, isMonster: true, rarity: 'وحش بحري' },
+
+  { id: 'f3', name: 'سلمون النهر', zone: 1, minW: 3.0, maxW: 8.5, value: 90, diff: 1.5, topColor: '#3d5a80', bellyColor: '#f4a261', finColor: '#e76f51', stripeColor: 'rgba(231,111,81,0.4)', shape: 'sleek', size: 1.45, isMonster: false, rarity: 'شائع' },
+  { id: 'f4', name: 'قرموط الأعماق', zone: 1, minW: 6.0, maxW: 16.0, value: 145, diff: 1.85, topColor: '#4a4e69', bellyColor: '#c9ada7', finColor: '#6c757d', stripeColor: 'rgba(34,34,59,0.4)', shape: 'catfish', size: 1.7, isMonster: false, rarity: 'نادر' },
+
+  { id: 'f5', name: 'دنيس الشاطئ', zone: 2, minW: 2.5, maxW: 7.0, value: 160, diff: 1.9, topColor: '#219ebc', bellyColor: '#f1faee', finColor: '#ffb703', stripeColor: 'rgba(2,48,71,0.35)', shape: 'standard', size: 1.4, isMonster: false, rarity: 'شائع' },
+  { id: 'm_octopus', name: '🐙 الأخطبوط العملاق', zone: 2, minW: 25.0, maxW: 55.0, value: 320, diff: 2.35, topColor: '#9d0208', bellyColor: '#f48c06', finColor: '#dc2f02', stripeColor: '#6a040f', shape: 'octopus', size: 2.1, isMonster: true, rarity: 'وحش بحري' },
+
+  { id: 'f7', name: 'تونة الزعنفة الزرقاء', zone: 3, minW: 20.0, maxW: 55.0, value: 420, diff: 2.6, topColor: '#1d3557', bellyColor: '#e0fbfc', finColor: '#ffd166', stripeColor: 'rgba(69,123,157,0.35)', shape: 'tuna', size: 2.15, isMonster: false, rarity: 'نادر' },
+  { id: 'm_shark', name: '🦈 القرش الأبيض المفترس', zone: 3, minW: 75.0, maxW: 160.0, value: 780, diff: 3.15, topColor: '#495057', bellyColor: '#f8f9fa', finColor: '#343a40', stripeColor: 'rgba(0,0,0,0.25)', shape: 'shark', size: 2.75, isMonster: true, rarity: 'وحش بحري' },
+
+  { id: 'f8', name: 'سمكة أبو سيف الملكية', zone: 4, minW: 40.0, maxW: 95.0, value: 950, diff: 3.3, topColor: '#2b59c3', bellyColor: '#caf0f8', finColor: '#0077b6', stripeColor: 'rgba(0,40,100,0.3)', shape: 'swordfish', size: 2.45, isMonster: false, rarity: 'ملحمي' },
+  { id: 'm_whale', name: '🐋 حوت العنبر الأسطوري', zone: 4, minW: 150.0, maxW: 320.0, value: 1800, diff: 3.75, topColor: '#1b263b', bellyColor: '#778da9', finColor: '#415a77', stripeColor: 'rgba(255,255,255,0.15)', shape: 'whale', size: 3.25, isMonster: true, rarity: 'وحش أسطوري' }
+];
+
+const STAGES = [
+  { stage: 1, zone: 0, reqCount: 3, minWeight: 0, reqMonsterId: null, reward: 120, title: 'اصطد 3 أسماك' },
+  { stage: 2, zone: 0, reqCount: 4, minWeight: 2.5, reqMonsterId: 'm_turtle', reward: 220, title: 'اصطد 4 أسماك (+2.5 كجم) و 🐢 سلحفاة بحرية' },
+  { stage: 3, zone: 1, reqCount: 5, minWeight: 4.0, reqMonsterId: null, reward: 320, title: 'اصطد 5 أسماك نهرية بوزن +4 كجم' },
+  { stage: 4, zone: 1, reqCount: 6, minWeight: 7.0, reqMonsterId: null, reward: 450, title: 'اصطد 6 أسماك كبيرة بوزن +7 كجم' },
+  { stage: 5, zone: 2, reqCount: 6, minWeight: 5.0, reqMonsterId: 'm_octopus', reward: 650, title: 'اصطد 6 أسماك (+5 كجم) و 🐙 الأخطبوط العملاق' },
+  { stage: 6, zone: 2, reqCount: 7, minWeight: 10.0, reqMonsterId: 'm_octopus', reward: 850, title: 'اصطد 7 أسماك (+10 كجم) و 🐙 الأخطبوط' },
+  { stage: 7, zone: 3, reqCount: 7, minWeight: 25.0, reqMonsterId: 'm_shark', reward: 1200, title: 'اصطد 7 أسماك (+25 كجم) و 🦈 القرش الأبيض' },
+  { stage: 8, zone: 3, reqCount: 8, minWeight: 40.0, reqMonsterId: 'm_shark', reward: 1600, title: 'اصطد 8 أسماك (+40 كجم) و 🦈 القرش الأبيض' },
+  { stage: 9, zone: 4, reqCount: 8, minWeight: 60.0, reqMonsterId: 'm_whale', reward: 2400, title: 'اصطد 8 أسماك (+60 كجم) و 🐋 حوت العنبر' },
+  { stage: 10, zone: 4, reqCount: 10, minWeight: 100.0, reqMonsterId: 'm_whale', reward: 4000, title: 'تحدي الأساطير: 10 عمالقة (+100 كجم) و 🐋 الحوت' }
+];
+
+const UPGRADES = [
+  { key: 'rod', name: 'قصبة الصيد وبكرة السحب', icon: '🎣', baseCost: 100, maxLvl: 5, desc: 'توسّع منطقة التحكم الخضراء وتضاعف قوة سحب الوحوش والأسماك العملاقة.' },
+  { key: 'bait', name: 'نوع الطُعم في الصنارة', icon: '🪱', baseCost: 110, maxLvl: 5, desc: 'يغيّر الطُعم (ذرة ← دودة ← نصف سمكة ← سمكة كاملة ← حبار) ويزيد وزن الأسماك وفرص ظهور الوحوش!' },
+  { key: 'boat', name: 'قارب الصيد البحري', icon: '🚤', baseCost: 180, maxLvl: 5, desc: 'يطور القارب ويرفع أرباح الصيد بنسبة +15% لكل مستوى.' }
+];
+
+function getRodTier() { return ROD_TIERS[Math.min(ROD_TIERS.length - 1, state.upgrades.rod - 1)]; }
+function getBaitTier() { return BAIT_TIERS[Math.min(BAIT_TIERS.length - 1, state.upgrades.bait - 1)]; }
+function getBoatTier() { return BOAT_TIERS[Math.min(BOAT_TIERS.length - 1, state.upgrades.boat - 1)]; }
+function getCurrentStageObj() {
+  const idx = Math.min(STAGES.length - 1, state.stage - 1);
+  return STAGES[idx];
+}
+
+/* =========================================================
+   4. PERSISTENT PLAYER STATE
+   ========================================================= */
+const DEFAULT_STATE = {
+  coins: 120,
+  stage: 1,
+  stageFishProgress: 0,
+  stageMonsterCaught: false,
+  currentZone: 0,
+  upgrades: { rod: 1, bait: 1, boat: 1 },
+  caughtCounts: {},
+  bestWeights: {},
+  totalCaught: 0,
+  dailyQuestProgress: 0,
+  dailyQuestClaimed: false,
+  sound: true
+};
+
+let state = JSON.parse(localStorage.getItem('oceanHunterSave_v5')) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+SoundFX.enabled = state.sound;
+
+function saveState() {
+  localStorage.setItem('oceanHunterSave_v5', JSON.stringify(state));
+}
+
+function resetProgress() {
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  saveState();
+  spawnWaterFishes();
+  updateAllUI();
+  closeModals();
+  showToast('تمت إعادة ضبط التقدم');
+}
+
+/* =========================================================
+   5. REALISTIC FISH, SEA MONSTERS & FISHERMAN RENDERING
+   ========================================================= */
+function drawRealisticCreature(ctx, f, x, y, scale, tailWag, isCaughtHighlight = false) {
+  const s = f.spec;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(f.vx >= 0 ? scale : -scale, scale);
+
+  if (isCaughtHighlight) {
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 18;
+    ctx.globalAlpha = 0.98;
+  } else {
+    ctx.globalAlpha = 0.9;
+  }
+
+  if (s.shape === 'turtle') {
+    ctx.fillStyle = s.finColor;
+    ctx.beginPath();
+    ctx.ellipse(8, 12 + tailWag * 0.4, 14, 5, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-16, 10 - tailWag * 0.3, 10, 4, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = s.finColor;
+    ctx.beginPath();
+    ctx.ellipse(26, 2, 8, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(29, 0.5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = s.topColor;
+    ctx.beginPath();
+    ctx.arc(0, 2, 22, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = s.bellyColor;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 2, 14, Math.PI + 0.3, -0.3);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (s.shape === 'octopus') {
+    ctx.strokeStyle = s.topColor;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const wave = Math.sin(tailWag * 0.6 + i) * 7;
+      ctx.beginPath();
+      ctx.moveTo(-6, i * 4);
+      ctx.quadraticCurveTo(-22, i * 6 + wave, -38, i * 7 - wave);
+      ctx.stroke();
+    }
+    const octGrad = ctx.createRadialGradient(12, -3, 3, 10, 0, 22);
+    octGrad.addColorStop(0, s.bellyColor);
+    octGrad.addColorStop(1, s.topColor);
+    ctx.fillStyle = octGrad;
+    ctx.beginPath();
+    ctx.ellipse(12, 0, 20, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(4, -4, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.fillRect(3.5, -6, 1.5, 4);
+    ctx.restore();
+    return;
+  }
+
+  let len = 34;
+  let height = 14;
+  if (s.shape === 'plump') { len = 32; height = 17; }
+  if (s.shape === 'sleek' || s.shape === 'tuna') { len = 40; height = 13; }
+  if (s.shape === 'swordfish') { len = 42; height = 12; }
+  if (s.shape === 'shark') { len = 50; height = 14; }
+  if (s.shape === 'whale') { len = 56; height = 19; }
+
+  ctx.fillStyle = s.finColor;
+  ctx.beginPath();
+  ctx.moveTo(-len * 0.72, 0);
+  if (s.shape === 'tuna' || s.shape === 'shark' || s.shape === 'swordfish') {
+    ctx.quadraticCurveTo(-len * 0.95, -height * 0.85, -len * 1.18, -height * 1.15 + tailWag);
+    ctx.quadraticCurveTo(-len * 0.96, 0, -len * 1.18, height * 1.15 + tailWag);
+    ctx.quadraticCurveTo(-len * 0.95, height * 0.85, -len * 0.72, 0);
+  } else if (s.shape === 'whale') {
+    ctx.quadraticCurveTo(-len * 1.0, -height * 0.5, -len * 1.16, -height * 0.75 + tailWag);
+    ctx.lineTo(-len * 1.05, tailWag * 0.5);
+    ctx.lineTo(-len * 1.16, height * 0.75 + tailWag);
+    ctx.quadraticCurveTo(-len * 1.0, height * 0.5, -len * 0.72, 0);
+  } else {
+    ctx.quadraticCurveTo(-len * 0.95, -height * 0.7, -len * 1.12, -height * 0.85 + tailWag);
+    ctx.quadraticCurveTo(-len * 1.02, tailWag * 0.4, -len * 1.12, height * 0.85 + tailWag);
+    ctx.quadraticCurveTo(-len * 0.95, height * 0.7, -len * 0.72, 0);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = s.finColor;
+  ctx.beginPath();
+  if (s.shape === 'shark') {
+    ctx.moveTo(-2, -height * 0.82);
+    ctx.quadraticCurveTo(4, -height * 1.85, -12, -height * 1.75);
+    ctx.quadraticCurveTo(-10, -height * 1.1, -18, -height * 0.75);
+  } else if (s.shape === 'swordfish') {
+    ctx.moveTo(8, -height * 0.75);
+    ctx.quadraticCurveTo(4, -height * 1.85, -8, -height * 1.45);
+    ctx.lineTo(-22, -height * 0.65);
+  } else {
+    ctx.moveTo(8, -height * 0.78);
+    ctx.quadraticCurveTo(-4, -height * 1.45, -18, -height * 0.75);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  const bodyGrad = ctx.createLinearGradient(0, -height, 0, height);
+  bodyGrad.addColorStop(0, s.topColor);
+  bodyGrad.addColorStop(0.55, s.finColor);
+  bodyGrad.addColorStop(1, s.bellyColor);
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  if (s.shape === 'whale') {
+    ctx.moveTo(len * 0.88, -height * 0.65);
+    ctx.quadraticCurveTo(len * 0.96, 0, len * 0.86, height * 0.65);
+    ctx.quadraticCurveTo(0, height * 1.05, -len * 0.78, height * 0.25);
+    ctx.lineTo(-len * 0.78, -height * 0.25);
+    ctx.quadraticCurveTo(0, -height * 1.05, len * 0.88, -height * 0.65);
+  } else {
+    ctx.moveTo(len * 0.92, 0);
+    ctx.bezierCurveTo(len * 0.55, -height * 1.05, -len * 0.35, -height * 1.05, -len * 0.78, -height * 0.25);
+    ctx.lineTo(-len * 0.78, height * 0.25);
+    ctx.bezierCurveTo(-len * 0.35, height * 1.05, len * 0.55, height * 1.05, len * 0.92, 0);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  if (s.shape === 'swordfish') {
+    ctx.fillStyle = s.topColor;
+    ctx.beginPath();
+    ctx.moveTo(len * 0.85, -2.5);
+    ctx.lineTo(len * 1.48, 0);
+    ctx.lineTo(len * 0.85, 2.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (s.shape === 'shark') {
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 1.6;
+    for (let g = 0; g < 3; g++) {
+      ctx.beginPath();
+      ctx.moveTo(len * 0.32 - g * 4, -4);
+      ctx.lineTo(len * 0.32 - g * 4, 5);
+      ctx.stroke();
+    }
+  }
+
+  const eyeX = s.shape === 'whale' ? len * 0.55 : len * 0.64;
+  const eyeY = s.shape === 'whale' ? height * 0.15 : -height * 0.22;
+  ctx.fillStyle = '#f8f9fa';
+  ctx.beginPath();
+  ctx.arc(eyeX, eyeY, 3.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(eyeX + 0.6, eyeY, 1.9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawUnderwaterBait(ctx, x, y, t) {
+  const bait = getBaitTier();
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.strokeStyle = '#d8e2dc';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.lineTo(0, 6);
+  ctx.arc(-4, 6, 4, 0, Math.PI, false);
+  ctx.stroke();
+
+  const wiggle = Math.sin(t * 7) * 2.5;
+  ctx.translate(0, 6);
+  ctx.rotate(wiggle * 0.06);
+
+  if (bait.type === 'corn') {
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 5.5, 4, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (bait.type === 'worm') {
+    ctx.strokeStyle = '#e63946';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-8, -2);
+    ctx.bezierCurveTo(-3, 5 + wiggle, 4, -5 - wiggle, 10, 3 + wiggle);
+    ctx.stroke();
+  } else if (bait.type === 'half_fish') {
+    ctx.fillStyle = '#457b9d';
+    ctx.beginPath();
+    ctx.moveTo(6, -6);
+    ctx.lineTo(-8, -3);
+    ctx.lineTo(-14, -8 + wiggle);
+    ctx.lineTo(-12, 0);
+    ctx.lineTo(-14, 8 + wiggle);
+    ctx.lineTo(-8, 3);
+    ctx.lineTo(6, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    ctx.ellipse(6, 0, 2.5, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (bait.type === 'whole_fish') {
+    ctx.fillStyle = '#a8dadc';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 13, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#457b9d';
+    ctx.beginPath();
+    ctx.moveTo(-11, 0);
+    ctx.lineTo(-18, -5 + wiggle);
+    ctx.lineTo(-18, 5 + wiggle);
+    ctx.closePath();
+    ctx.fill();
+  } else if (bait.type === 'squid_lure') {
+    ctx.shadowColor = '#ff006e';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#ff70a6';
+    ctx.beginPath();
+    ctx.moveTo(12, 0);
+    ctx.lineTo(-4, -6);
+    ctx.lineTo(-4, 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawRealisticFishermanAndRod(ctx, boatX, boatY, boatTilt, t, fishPhase) {
+  const rod = getRodTier();
+  const boat = getBoatTier();
+
+  ctx.save();
+  ctx.translate(boatX, boatY);
+  ctx.rotate(boatTilt);
+
+  const hullGrad = ctx.createLinearGradient(0, -14, 0, 24);
+  hullGrad.addColorStop(0, boat.hullColor);
+  hullGrad.addColorStop(1, '#091522');
+  ctx.fillStyle = hullGrad;
+
+  ctx.beginPath();
+  ctx.moveTo(-82, -12);
+  ctx.quadraticCurveTo(0, -9, 96, -15);
+  ctx.quadraticCurveTo(84, 14, 64, 23);
+  ctx.lineTo(-62, 23);
+  ctx.quadraticCurveTo(-78, 12, -82, -12);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = boat.trimColor;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-81, -10);
+  ctx.quadraticCurveTo(0, -7, 94, -13);
+  ctx.stroke();
+
+  if (boat.cabin) {
+    ctx.fillStyle = '#f1faee';
+    ctx.beginPath();
+    ctx.roundRect(-54, -36, 48, 24, 5);
+    ctx.fill();
+    ctx.fillStyle = '#1d3557';
+    ctx.beginPath();
+    ctx.roundRect(-42, -31, 26, 12, 3);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#6f4518';
+    ctx.fillRect(-48, -16, 36, 5);
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(-44, -24, 16, 8);
+  }
+
+  const bodyLean = fishPhase === 'REELING' ? -0.16 + Math.sin(t * 14) * 0.03 : 0.04;
+  ctx.save();
+  ctx.translate(22, -12);
+
+  ctx.strokeStyle = '#1d3557';
+  ctx.lineWidth = 8.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-4, -2);
+  ctx.lineTo(14, -2);
+  ctx.lineTo(18, 11);
+  ctx.stroke();
+
+  ctx.fillStyle = '#2b2d42';
+  ctx.beginPath();
+  ctx.roundRect(14, 8, 13, 6, 3);
+  ctx.fill();
+
+  ctx.rotate(bodyLean);
+
+  ctx.fillStyle = '#2a9d8f';
+  ctx.beginPath();
+  ctx.roundRect(-7, -30, 15, 29, 6);
+  ctx.fill();
+  ctx.fillStyle = '#e9c46a';
+  ctx.fillRect(-3, -26, 10, 18);
+
+  ctx.fillStyle = '#f4a261';
+  ctx.fillRect(-2, -35, 6, 6);
+  ctx.beginPath();
+  ctx.arc(2, -41, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#4a3525';
+  ctx.beginPath();
+  ctx.arc(3, -39, 6.5, 0.1, Math.PI * 0.75);
+  ctx.fill();
+
+  ctx.fillStyle = '#e76f51';
+  ctx.beginPath();
+  ctx.arc(1, -44, 7.5, Math.PI, 0);
+  ctx.fill();
+  ctx.fillRect(-7, -45, 21, 3);
+
+  ctx.strokeStyle = '#f4a261';
+  ctx.lineWidth = 5.5;
+  ctx.beginPath();
+  ctx.moveTo(3, -24);
+  ctx.lineTo(18, -21);
+  ctx.lineTo(28, -26);
+  ctx.stroke();
+
+  const rodAngle = fishPhase === 'REELING' ? -0.52 : (fishPhase === 'WAITING' ? -0.68 : -0.82);
+  ctx.save();
+  ctx.translate(14, -20);
+  ctx.rotate(rodAngle);
+
+  ctx.strokeStyle = '#b07d4f';
+  ctx.lineWidth = 6.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(22, 0);
+  ctx.stroke();
+
+  ctx.fillStyle = rod.reelColor;
+  ctx.beginPath();
+  ctx.arc(18, 6, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#111';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const crankAngle = fishPhase === 'REELING' && isHoldingReel ? t * 22 : 0.6;
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(18, 6);
+  ctx.lineTo(18 + Math.cos(crankAngle) * 7, 6 + Math.sin(crankAngle) * 7);
+  ctx.stroke();
+
+  const bendAmount = fishPhase === 'REELING'
+    ? (16 + (tension / 100) * 28 + Math.sin(t * 24) * 4)
+    : (fishPhase === 'WAITING' ? 6 : 2);
+
+  const tipLocalX = rod.length;
+  const tipLocalY = bendAmount;
+
+  ctx.strokeStyle = rod.color;
+  ctx.lineWidth = rod.thickness;
+  ctx.beginPath();
+  ctx.moveTo(22, 0);
+  ctx.quadraticCurveTo(rod.length * 0.58, bendAmount * 0.25, tipLocalX, tipLocalY);
+  ctx.stroke();
+
+  ctx.fillStyle = rod.guideColor;
+  [0.4, 0.65, 0.85, 1.0].forEach(frac => {
+    const gx = 22 + (tipLocalX - 22) * frac;
+    const gy = bendAmount * Math.pow(frac, 1.8);
+    ctx.beginPath();
+    ctx.arc(gx, gy + 2.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.strokeStyle = '#e08e45';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-8, -6);
+  ctx.lineTo(16, 5);
+  ctx.stroke();
+
+  const m = ctx.getTransform();
+  const worldTipX = m.a * tipLocalX + m.c * tipLocalY + m.e;
+  const worldTipY = m.b * tipLocalX + m.d * tipLocalY + m.f;
+
+  ctx.restore();
+  ctx.restore();
+  ctx.restore();
+
+  return { x: worldTipX, y: worldTipY };
+}
+
+/* =========================================================
+   6. INTERACTIVE ENGINE, MONSTERS & PROGRESSIVE STAGES
+   ========================================================= */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+function resizeCanvas() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let waterFishes = [];
+function spawnWaterFishes() {
+  waterFishes = [];
+  const zoneFishes = FISH_SPECIES.filter(f => f.zone <= state.currentZone);
+  const bait = getBaitTier();
+  const stageObj = getCurrentStageObj();
+
+  for (let i = 0; i < 11; i++) {
+    let spec = zoneFishes[Math.floor(Math.random() * zoneFishes.length)];
+    if (i === 0 && stageObj.reqMonsterId) {
+      const mSpec = FISH_SPECIES.find(f => f.id === stageObj.reqMonsterId);
+      if (mSpec) spec = mSpec;
+    } else if (Math.random() < bait.rareBoost) {
+      const heavyOnes = zoneFishes.filter(f => f.isMonster || f.maxW >= 10);
+      if (heavyOnes.length > 0) {
+        spec = heavyOnes[Math.floor(Math.random() * heavyOnes.length)];
+      }
+    }
+    waterFishes.push({
+      spec,
+      x: Math.random() * W,
+      depth: spec.isMonster ? (0.45 + Math.random() * 0.42) : (0.16 + Math.random() * 0.68),
+      vx: (Math.random() > 0.5 ? 1 : -1) * (spec.isMonster ? 0.55 : (0.7 + Math.random() * 0.9)),
+      phase: Math.random() * Math.PI * 2,
+      attracted: false
+    });
+  }
+}
+spawnWaterFishes();
+
+let fishPhase = 'IDLE';
+let hook = { x: W * 0.5, y: H * 0.42, targetX: W * 0.65, targetY: H * 0.62 };
+let activeFish = null;
+let tension = 50;
+let catchProgress = 36;
+let isHoldingReel = false;
+let waitTimer = 0;
+let caughtShowcase = null;
+
+function startGame() {
+  SoundFX.init();
+  AdMobManager.init();
+  document.getElementById('mainMenu').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  resetFishingState();
+  updateAllUI();
+}
+
+function returnToMenu() {
+  closeModals();
+  resetFishingState();
+  document.getElementById('hud').classList.add('hidden');
+  document.getElementById('mainMenu').classList.remove('hidden');
+  updateAllUI();
+}
+
+function resetFishingState() {
+  fishPhase = 'IDLE';
+  isHoldingReel = false;
+  activeFish = null;
+  waterFishes.forEach(f => f.attracted = false);
+  document.getElementById('fishingPanel').classList.add('hidden');
+  document.getElementById('minigameBars').classList.add('hidden');
+  const btn = document.getElementById('actionBtn');
+  btn.textContent = '🎣 ارمِ الصنارة';
+  btn.classList.remove('reeling', 'boss-fight');
+}
+
+function handleActionPress(e) {
+  if (e) e.preventDefault();
+  SoundFX.init();
+
+  if (fishPhase === 'IDLE') {
+    fishPhase = 'WAITING';
+    caughtShowcase = null;
+    hook.x = W * 0.36;
+    hook.y = H * 0.36;
+    hook.targetX = W * (0.50 + Math.random() * 0.26);
+    hook.targetY = H * (0.52 + Math.random() * 0.24);
+
+    const bait = getBaitTier();
+    waitTimer = bait.waitMin + Math.random() * (bait.waitMax - bait.waitMin);
+    SoundFX.castLine();
+
+    attractFishToBait();
+
+    document.getElementById('fishingPanel').classList.remove('hidden');
+    document.getElementById('minigameBars').classList.add('hidden');
+    document.getElementById('fishingStatus').textContent = `🌊 الطُعم (${bait.shortName}) في الماء...`;
+    document.getElementById('actionBtn').textContent = '⏳ انتظر...';
+  } else if (fishPhase === 'WAITING') {
+    resetFishingState();
+    showToast('سحبت الصنارة مبكراً!');
+  } else if (fishPhase === 'REELING') {
+    isHoldingReel = true;
+    SoundFX.reelTick();
+  }
+}
+
+function attractFishToBait() {
+  if (waterFishes.length === 0) spawnWaterFishes();
+  const bait = getBaitTier();
+  const stageObj = getCurrentStageObj();
+  waterFishes.forEach(f => f.attracted = false);
+
+  let pool = waterFishes;
+  if (stageObj.reqMonsterId && !state.stageMonsterCaught) {
+    const monsterInWater = waterFishes.filter(f => f.spec.id === stageObj.reqMonsterId);
+    if (monsterInWater.length > 0 && Math.random() < (0.35 + bait.level * 0.12)) {
+      pool = monsterInWater;
+    }
+  } else if (bait.level >= 2) {
+    const biggerFish = waterFishes.filter(f => f.spec.maxW >= stageObj.minWeight);
+    if (biggerFish.length > 0) pool = biggerFish;
+  }
+
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  if (chosen) chosen.attracted = true;
+}
+
+function handleActionRelease(e) {
+  if (e) e.preventDefault();
+  isHoldingReel = false;
+}
+
+function startReelingMinigame(fishEntity) {
+  fishPhase = 'REELING';
+  activeFish = fishEntity;
+  tension = 48;
+  catchProgress = 34;
+  SoundFX.bite(fishEntity.spec.isMonster);
+
+  const btn = document.getElementById('actionBtn');
+  if (fishEntity.spec.isMonster) {
+    document.getElementById('fishingStatus').textContent = `⚠️ وحش! ${fishEntity.spec.name} — قاومه بحذر!`;
+    btn.textContent = '🔥 اسحب الوحش!';
+    btn.classList.add('boss-fight');
+  } else {
+    document.getElementById('fishingStatus').textContent = `🐟 ${fishEntity.spec.name} — اضغط وأفلِت داخل الأخضر!`;
+    btn.textContent = '✊ اسحب!';
+    btn.classList.add('reeling');
+  }
+  document.getElementById('minigameBars').classList.remove('hidden');
+}
+
+function completeCatch() {
+  const spec = activeFish.spec;
+  const bait = getBaitTier();
+  const weightRange = spec.maxW - spec.minW;
+  const minBoosted = spec.minW + weightRange * (bait.sizeBonus * 0.45);
+  const weight = +(minBoosted + Math.random() * (spec.maxW - minBoosted)).toFixed(2);
+
+  const boatBonus = 1 + (state.upgrades.boat - 1) * 0.15;
+  const earnedCoins = Math.round(spec.value * (1 + weight / 25) * boatBonus);
+
+  caughtShowcase = {
+    spec,
+    weight,
+    coins: earnedCoins,
+    timer: 2.3
+  };
+
+  state.coins += earnedCoins;
+  state.totalCaught += 1;
+  state.caughtCounts[spec.id] = (state.caughtCounts[spec.id] || 0) + 1;
+  if (!state.bestWeights[spec.id] || weight > state.bestWeights[spec.id]) {
+    state.bestWeights[spec.id] = weight;
+  }
+
+  if (state.dailyQuestProgress < 5) {
+    state.dailyQuestProgress++;
+  }
+
+  const stageObj = getCurrentStageObj();
+  let countedForStage = false;
+  if (weight >= stageObj.minWeight) {
+    state.stageFishProgress++;
+    countedForStage = true;
+  }
+  if (stageObj.reqMonsterId && spec.id === stageObj.reqMonsterId) {
+    state.stageMonsterCaught = true;
+    countedForStage = true;
+  }
+
+  const monsterOk = !stageObj.reqMonsterId || state.stageMonsterCaught;
+  const countOk = state.stageFishProgress >= stageObj.reqCount;
+
+  if (monsterOk && countOk && state.stage < STAGES.length) {
+    const reward = stageObj.reward;
+    state.coins += reward;
+    state.stage += 1;
+    state.stageFishProgress = 0;
+    state.stageMonsterCaught = false;
+
+    const nextStage = getCurrentStageObj();
+    if (nextStage.zone > state.currentZone) {
+      state.currentZone = nextStage.zone;
+    }
+    SoundFX.stageComplete();
+    showToast(`🏆 أكملت المرحلة! انتقلت للمرحلة ${state.stage} (+${reward} 🪙)`);
+  } else {
+    SoundFX.catchSuccess(spec.isMonster);
+    const note = countedForStage ? '✅ احتُسب للهدف' : `⚠️ المطلوب +${stageObj.minWeight} كجم`;
+    showToast(`${spec.isMonster ? '🔥' : '🎉'} ${spec.name} (${weight} كجم) +${earnedCoins} 🪙 | ${note}`);
+  }
+
+  saveState();
+  updateAllUI();
+  AdMobManager.onFishCaught();
+
+  spawnWaterFishes();
+  resetFishingState();
+}
+
+function failCatch(reason) {
+  SoundFX.fail();
+  showToast(reason);
+  resetFishingState();
+}
+
+/* =========================================================
+   7. MAIN RENDER & PHYSICS LOOP (60 FPS)
+   ========================================================= */
+let lastTime = performance.now();
+
+function updateAndRender(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const t = now * 0.001;
+
+  const zone = ZONES[state.currentZone] || ZONES[0];
+  const horizonY = H * 0.39;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  skyGrad.addColorStop(0, '#1d6fa5');
+  skyGrad.addColorStop(0.65, '#68b0d8');
+  skyGrad.addColorStop(1, '#f4d58d');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, horizonY);
+
+  const sunX = W * 0.78;
+  const sunY = horizonY * 0.42;
+  const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 95);
+  sunGlow.addColorStop(0, 'rgba(255, 244, 180, 1)');
+  sunGlow.addColorStop(0.35, 'rgba(255, 214, 102, 0.45)');
+  sunGlow.addColorStop(1, 'rgba(255, 214, 102, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#1b4965';
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY);
+  ctx.lineTo(W * 0.15, horizonY - 38);
+  ctx.lineTo(W * 0.32, horizonY - 12);
+  ctx.lineTo(W * 0.55, horizonY - 46);
+  ctx.lineTo(W * 0.76, horizonY - 15);
+  ctx.lineTo(W * 0.92, horizonY - 32);
+  ctx.lineTo(W, horizonY);
+  ctx.closePath();
+  ctx.fill();
+
+  const waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+  waterGrad.addColorStop(0, zone.waterColor);
+  waterGrad.addColorStop(1, zone.deepColor);
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  for (let i = 0; i < 16; i++) {
+    const p = i / 16;
+    const y = horizonY + Math.pow(p, 1.45) * (H - horizonY);
+    const waveShift = Math.sin(t * 2 + i) * (12 + p * 25);
+    ctx.strokeStyle = `rgba(255, 255, 255, ${0.06 + (1 - p) * 0.12})`;
+    ctx.lineWidth = 1 + p * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= W; x += 60) {
+      ctx.lineTo(x, y + Math.sin(x * 0.015 + t * 2.4 + i) * (2 + p * 4));
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(255, 230, 150, ${0.14 * (1 - p)})`;
+    ctx.fillRect(sunX - 25 - p * 45 + waveShift * 0.4, y, 50 + p * 90, 2 + p * 3);
+  }
+
+  waterFishes.forEach(f => {
+    const fy = horizonY + 26 + f.depth * (H - horizonY - 50);
+    const scale = (0.62 + f.depth * 0.75) * f.spec.size * 0.65;
+    const isHooked = (fishPhase === 'REELING' && activeFish === f);
+
+    if (isHooked) {
+      const rod = getRodTier();
+      const struggleForce = f.spec.isMonster ? 26 : 16;
+      const struggleX = Math.sin(t * 14) * struggleForce;
+      f.x += (W * 0.34 - f.x) * dt * (0.38 * rod.pullPower) + struggleX * dt * 4;
+      f.depth = Math.max(0.08, f.depth - dt * 0.065 * rod.pullPower);
+      f.vx = -1;
+    } else if (fishPhase === 'WAITING' && f.attracted) {
+      const dx = hook.targetX - f.x;
+      const dy = hook.targetY - fy;
+      const approachSpeed = Math.max(1.1, 1 / Math.max(0.6, waitTimer));
+      f.x += dx * dt * approachSpeed;
+      f.depth += (dy / (H - horizonY - 50)) * dt * approachSpeed;
+      f.vx = dx >= 0 ? 1 : -1;
+      if (Math.hypot(dx, dy) < 22 && waitTimer <= 0.4) {
+        startReelingMinigame(f);
+      }
+    } else {
+      f.x += f.vx * (46 + f.depth * 32) * dt;
+      if (f.x > W + 95) f.x = -95;
+      if (f.x < -95) f.x = W + 95;
+    }
+
+    const wagSpeed = isHooked ? 22 : 9;
+    const tailWag = Math.sin(t * wagSpeed + f.phase) * (isHooked ? 9 : 5.5);
+    drawRealisticCreature(ctx, f, f.x, fy, scale, tailWag, isHooked);
+  });
+
+  const boatX = W * 0.22;
+  const boatY = horizonY + 18 + Math.sin(t * 2.5) * 5;
+  const boatTilt = Math.sin(t * 2.1) * 0.035;
+  const worldRodTip = drawRealisticFishermanAndRod(ctx, boatX, boatY, boatTilt, t, fishPhase);
+
+  if (fishPhase === 'WAITING' || fishPhase === 'REELING') {
+    if (fishPhase === 'REELING' && activeFish) {
+      hook.targetX = activeFish.x;
+      hook.targetY = horizonY + 26 + activeFish.depth * (H - horizonY - 50);
+      hook.x = hook.targetX;
+      hook.y = hook.targetY;
+    } else {
+      hook.x += (hook.targetX - hook.x) * dt * 5;
+      hook.y += (hook.targetY - hook.y) * dt * 5;
+    }
+
+    const surfaceY = horizonY + 14;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(worldRodTip.x, worldRodTip.y);
+    ctx.lineTo(hook.x, surfaceY);
+    ctx.lineTo(hook.x, hook.y);
+    ctx.stroke();
+
+    const rippleRadius = 10 + ((t * 24) % 24);
+    ctx.strokeStyle = `rgba(255, 255, 255, ${1 - ((t * 24) % 24) / 24})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(hook.x, surfaceY, rippleRadius, rippleRadius * 0.42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const bobberDip = fishPhase === 'REELING' ? Math.sin(t * 25) * 4 : Math.sin(t * 4) * 1.5;
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    ctx.arc(hook.x, surfaceY + bobberDip, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(hook.x, surfaceY + bobberDip - 2, 3.8, 0, Math.PI);
+    ctx.fill();
+
+    if (fishPhase === 'WAITING') {
+      drawUnderwaterBait(ctx, hook.x, hook.y, t);
+    }
+  }
+
+  if (caughtShowcase) {
+    caughtShowcase.timer -= dt;
+    const progress = 1 - Math.max(0, caughtShowcase.timer / 2.3);
+    const jumpY = horizonY - 35 - Math.sin(Math.min(1, progress * 1.4) * Math.PI) * 70;
+    const showX = W * 0.48;
+
+    drawRealisticCreature(
+      ctx,
+      { spec: caughtShowcase.spec, vx: 1 },
+      showX,
+      jumpY,
+      1.25,
+      Math.sin(t * 16) * 7,
+      true
+    );
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 24, 42, 0.88)';
+    ctx.strokeStyle = caughtShowcase.spec.isMonster ? '#e63946' : '#ffd166';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(showX - 92, jumpY - 68, 184, 40, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 12.5px Cairo, Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${caughtShowcase.spec.name}`, showX, jumpY - 50);
+    ctx.fillStyle = '#80ffdb';
+    ctx.font = 'bold 11.5px Cairo, Arial';
+    ctx.fillText(`${caughtShowcase.weight} كجم | +${caughtShowcase.coins} 🪙`, showX, jumpY - 34);
+    ctx.restore();
+
+    if (caughtShowcase.timer <= 0) {
+      caughtShowcase = null;
+    }
+  }
+
+  if (fishPhase === 'WAITING') {
+    waitTimer -= dt;
+    if (waitTimer <= 0) {
+      let target = waterFishes.find(f => f.attracted) || waterFishes[0];
+      if (target) {
+        startReelingMinigame(target);
+      }
+    }
+  } else if (fishPhase === 'REELING' && activeFish) {
+    const rod = getRodTier();
+    const isMonster = activeFish.spec.isMonster;
+    const sweetWidth = Math.max(16, Math.min(54, (isMonster ? 19 : 23) + rod.sweetBonus));
+    const speedFactor = (isMonster ? 1.55 : 1.25) + activeFish.spec.diff * 0.3;
+    const sweetCenter = 52 + Math.sin(t * speedFactor) * (isMonster ? 24 : 20);
+    const sweetMin = sweetCenter - sweetWidth / 2;
+    const sweetMax = sweetCenter + sweetWidth / 2;
+
+    if (isHoldingReel) {
+      SoundFX.reelTick();
+      tension += (33 + activeFish.spec.diff * 5.8) * dt;
+    } else {
+      tension -= (31 + activeFish.spec.diff * 5.0) * dt;
+    }
+    tension = Math.max(0, Math.min(100, tension));
+
+    const sweetEl = document.getElementById('sweetSpot');
+    sweetEl.style.left = sweetMin + '%';
+    sweetEl.style.width = sweetWidth + '%';
+    document.getElementById('tensionMarker').style.left = tension + '%';
+
+    const gainRate = isMonster ? 18.5 : 24;
+    if (tension >= sweetMin && tension <= sweetMax) {
+      catchProgress += (gainRate * rod.pullPower) * dt;
+    } else {
+      catchProgress -= (isMonster ? 16 : 13.5) * dt;
+    }
+    catchProgress = Math.max(0, Math.min(100, catchProgress));
+    document.getElementById('catchProgressFill').style.width = catchProgress + '%';
+
+    if (tension >= 99) {
+      failCatch('💥 انقطع الخيط بسبب الشد الزائد!');
+    } else if (catchProgress <= 0) {
+      failCatch(isMonster ? '🌊 أفلت الوحش وعاد للأعماق!' : '🐟 أفلتت السمكة وهربت!');
+    } else if (catchProgress >= 100) {
+      completeCatch();
+    }
+  }
+
+  requestAnimationFrame(updateAndRender);
+}
+
+requestAnimationFrame(updateAndRender);
+
+/* =========================================================
+   8. UI & MODALS MANAGEMENT
+   ========================================================= */
+let toastTimeout = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function updateAllUI() {
+  document.getElementById('hudCoins').textContent = state.coins;
+  document.getElementById('menuCoins').textContent = state.coins;
+  document.getElementById('shopCoins').textContent = state.coins;
+  document.getElementById('hudStage').textContent = state.stage;
+  document.getElementById('menuStage').textContent = state.stage;
+  document.getElementById('menuCaught').textContent = state.totalCaught;
+  document.getElementById('hudZoneName').textContent = ZONES[state.currentZone].name;
+  document.getElementById('hudRodName').textContent = getRodTier().name;
+  document.getElementById('hudBaitName').textContent = getBaitTier().shortName;
+
+  const soundText = state.sound ? '🔊 الصوت وأمواج البحر: مفعّلة' : '🔇 الصوت: صامت';
+  document.getElementById('soundToggleBtn').textContent = soundText;
+  document.getElementById('hudSoundBtn').textContent = state.sound ? '🔊' : '🔇';
+
+  const stg = getCurrentStageObj();
+  document.getElementById('goalTitle').textContent = `🏆 المرحلة ${stg.stage} (المكافأة: ${stg.reward} 🪙)`;
+  let progText = `العدد: ${Math.min(stg.reqCount, state.stageFishProgress)}/${stg.reqCount}`;
+  if (stg.minWeight > 0) progText += ` (وزن +${stg.minWeight} كجم)`;
+  if (stg.reqMonsterId) {
+    const mObj = FISH_SPECIES.find(f => f.id === stg.reqMonsterId);
+    const mName = mObj ? mObj.name.split(' ')[0] + ' ' + mObj.name.split(' ')[1] : 'الوحش';
+    progText += ` | ${mName}: ${state.stageMonsterCaught ? '✅' : '❌'}`;
+  }
+  document.getElementById('goalDetail').textContent = progText;
+}
+
+function toggleSound() {
+  SoundFX.init();
+  state.sound = !state.sound;
+  SoundFX.setMuteState(state.sound);
+  saveState();
+  updateAllUI();
+}
+
+function openModal(id) {
+  closeModals();
+  updateAllUI();
+  if (id === 'zonesModal') renderZonesModal();
+  if (id === 'shopModal') renderShopModal();
+  if (id === 'bookModal') renderBookModal();
+  if (id === 'questsModal') renderQuestsModal();
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function closeModals() {
+  document.querySelectorAll('.modal-card').forEach(card => card.parentElement.classList.add('hidden'));
+}
+
+function renderZonesModal() {
+  const container = document.getElementById('zonesList');
+  container.innerHTML = ZONES.map(z => {
+    const unlocked = state.stage >= z.reqStage;
+    const isCurrent = state.currentZone === z.id;
+    return `
+      <div class="card-item">
+        <div>
+          <span class="badge">${unlocked ? 'مفتوحة' : 'تتطلب المرحلة ' + z.reqStage}</span>
+          <h3 style="margin-top:6px;">${z.name}</h3>
+          <p>${z.desc}</p>
+        </div>
+        <button class="btn ${isCurrent ? 'btn-gold' : ''}" style="padding:8px 12px;font-size:13px;"
+          ${!unlocked ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}
+          onclick="selectZone(${z.id})">
+          ${isCurrent ? '✅ المنطقة الحالية' : (unlocked ? '⛵ انتقل هنا' : '🔒 مقفلة')}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectZone(id) {
+  state.currentZone = id;
+  saveState();
+  spawnWaterFishes();
+  updateAllUI();
+  closeModals();
+  showToast(`⛵ وصلت إلى ${ZONES[id].name}`);
+}
+
+function renderShopModal() {
+  const container = document.getElementById('shopList');
+  container.innerHTML = UPGRADES.map(u => {
+    const lvl = state.upgrades[u.key];
+    const isMax = lvl >= u.maxLvl;
+    const cost = Math.round(u.baseCost * Math.pow(1.6, lvl - 1));
+
+    let currentEquipName = '';
+    let nextEquipName = '';
+    if (u.key === 'rod') {
+      currentEquipName = getRodTier().fullName;
+      nextEquipName = !isMax ? ROD_TIERS[lvl].fullName : 'الحد الأقصى';
+    } else if (u.key === 'bait') {
+      currentEquipName = getBaitTier().name;
+      nextEquipName = !isMax ? BAIT_TIERS[lvl].name : 'الحد الأقصى';
+    } else if (u.key === 'boat') {
+      currentEquipName = getBoatTier().name;
+      nextEquipName = !isMax ? BOAT_TIERS[lvl].name : 'الحد الأقصى';
+    }
+
+    return `
+      <div class="card-item">
+        <div>
+          <span class="badge">المستوى ${lvl} / ${u.maxLvl}</span>
+          <h3 style="margin-top:6px;">${u.icon} ${u.name}</h3>
+          <p style="color:#ffd166;font-weight:700;margin-top:3px;">الحالي: ${currentEquipName}</p>
+          ${!isMax ? `<p style="color:#80ffdb;font-size:12px;">التالي: ${nextEquipName}</p>` : ''}
+          <p style="margin-top:4px;">${u.desc}</p>
+        </div>
+        <button class="btn btn-gold" style="padding:8px 12px;font-size:13px;${isMax ? 'opacity:0.55;' : ''}"
+          ${isMax ? 'disabled' : ''}
+          onclick="buyUpgrade('${u.key}', ${cost})">
+          ${isMax ? '✅ مطوّر بالكامل' : `⬆️ ترقية (${cost} 🪙)`}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function buyUpgrade(key, cost) {
+  if (state.coins < cost) {
+    showToast('❌ لا تملك عملات كافية!');
+    return;
+  }
+  state.coins -= cost;
+  state.upgrades[key]++;
+  saveState();
+  SoundFX.catchSuccess();
+  spawnWaterFishes();
+  updateAllUI();
+  renderShopModal();
+
+  if (key === 'bait') {
+    showToast(`🎣 الطُعم الجديد: ${getBaitTier().name}`);
+  } else if (key === 'rod') {
+    showToast(`🎣 حصلت على: ${getRodTier().fullName}`);
+  } else {
+    showToast(`🚤 القارب الجديد: ${getBoatTier().name}`);
+  }
+}
+
+function renderBookModal() {
+  const container = document.getElementById('bookList');
+  container.innerHTML = FISH_SPECIES.map(f => {
+    const count = state.caughtCounts[f.id] || 0;
+    const bestW = state.bestWeights[f.id] || 0;
+    const zoneName = ZONES[f.zone].name;
+    return `
+      <div class="card-item" style="opacity:${count > 0 ? 1 : 0.7};border-color:${f.isMonster ? 'rgba(230,57,70,0.55)' : 'rgba(255,255,255,0.12)'};">
+        <div>
+          <span class="badge ${f.isMonster ? 'badge-boss' : ''}">${f.rarity} • ${zoneName}</span>
+          <h3 style="margin-top:6px;">${count > 0 ? f.name : (f.isMonster ? '⚠️ وحش غير مكتشف' : '❓ سمكة غير مكتشفة')}</h3>
+          <p>${count > 0 ? `الكمية المصطادة: ${count}<br>أكبر وزن: ${bestW} كجم<br>القيمة الأساسية: ${f.value} 🪙` : `اصطدها في ${zoneName} لكشف تفاصيلها.`}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderQuestsModal() {
+  const container = document.getElementById('questsList');
+  const done = state.dailyQuestProgress >= 5;
+  container.innerHTML = `
+    <div class="card-item" style="grid-column: 1 / -1;">
+      <div>
+        <span class="badge">مهمة اليوم</span>
+        <h3 style="margin-top:6px;">🎯 اصطد 5 أسماك أو وحوش اليوم (${Math.min(5, state.dailyQuestProgress)} / 5)</h3>
+        <p>أكمل صيد 5 كائنات بحرية للحصول على جائزة 250 عملة افتراضية!</p>
+      </div>
+      <button class="btn ${done && !state.dailyQuestClaimed ? 'btn-gold' : ''}"
+        ${(!done || state.dailyQuestClaimed) ? 'disabled style="opacity:0.55;"' : ''}
+        onclick="claimDailyQuest()">
+        ${state.dailyQuestClaimed ? '✅ تم استلام الجائزة' : (done ? '🎁 استلم 250 🪙' : 'قيد التنفيذ...')}
+      </button>
+    </div>
+  `;
+}
+
+function claimDailyQuest() {
+  if (state.dailyQuestProgress >= 5 && !state.dailyQuestClaimed) {
+    state.dailyQuestClaimed = true;
+    state.coins += 250;
+    saveState();
+    SoundFX.catchSuccess();
+    updateAllUI();
+    renderQuestsModal();
+    showToast('🎁 حصلت على مكافأة اليوم (+250 🪙)!');
+  }
+}
+
+updateAllUI();
+</script>
+</body>
+</html>
