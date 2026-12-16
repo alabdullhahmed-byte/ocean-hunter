@@ -1,4 +1,4 @@
-name: Build Ocean Hunter APK
+name: Build Ocean Hunter Release APK
 
 on:
   push:
@@ -39,14 +39,24 @@ jobs:
           sed -i 's/<\/application>/<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-9072784220275759~2953645869"\/><\/application>/g' $MANIFEST
           npx cap sync android
 
-      - name: Build Android APK
+      - name: Inject Game Icon
+        run: |
+          if [ -f "icon.png" ]; then
+            npm install -g @capacitor/assets
+            npx capacitor-assets generate --android
+          fi
+
+      - name: Build and Sign Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          keytool -genkeypair -v -keystore release.keystore -alias oceanhunter -keyalg RSA -keysize 2048 -validity 10000 -storepass "oceanhunter123" -keypass "oceanhunter123" -dname "CN=OceanHunter, OU=Game, O=OceanHunter, L=Mosul, S=Nineveh, C=IQ"
+          ./gradlew assembleRelease
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore release.keystore -storepass "oceanhunter123" app/build/outputs/apk/release/app-release-unsigned.apk oceanhunter
+          mv app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/OceanHunter-Release.apk
 
-      - name: Upload APK
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: OceanHunter-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: OceanHunter-Release-APK
+          path: android/app/build/outputs/apk/release/OceanHunter-Release.apk
